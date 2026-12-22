@@ -1,12 +1,13 @@
 """
-Generate an OpenAPI specification from a Python class definition
+Generate an OpenAPI specification from a Python class definition.
 
 Copyright 2021-2026, Levente Hunyadi
 
 :see: https://github.com/hunyadi/pyopenapi
 """
 
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from .metadata import WebMethod
 from .options import *  # noqa: F403

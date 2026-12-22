@@ -1,5 +1,5 @@
 """
-Generate an OpenAPI specification from a Python class definition
+Generate an OpenAPI specification from a Python class definition.
 
 Copyright 2021-2026, Levente Hunyadi
 
@@ -7,9 +7,10 @@ Copyright 2021-2026, Levente Hunyadi
 """
 
 import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import Any, Callable, ClassVar
+from typing import Any, ClassVar
 
 from .specification import Info, SecurityScheme, Server
 from .specification import SecuritySchemeAPI as SecuritySchemeAPI
@@ -22,6 +23,8 @@ HTTPStatusCode = HTTPStatus | int | str
 @dataclass
 class Options:
     """
+    Options for generating an OpenAPI specification.
+
     :param server: Base URL for the API endpoint.
     :param info: Meta-information for the endpoint specification.
     :param version: OpenAPI specification version as a tuple of major, minor, revision.

@@ -1,5 +1,5 @@
 """
-Generate an OpenAPI specification from a Python class definition
+Generate an OpenAPI specification from a Python class definition.
 
 Copyright 2021-2026, Levente Hunyadi
 

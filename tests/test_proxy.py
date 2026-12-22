@@ -21,6 +21,7 @@ class Document:
 class HTTPBinResponse:
     args: dict[str, str]
     headers: dict[str, str]
+    method: str
     origin: str
     url: str
 
@@ -57,8 +58,8 @@ class TestOpenAPI(unittest.IsolatedAsyncioTestCase):
             self.assertDictSubset(headers, response.headers)
 
     async def test_http(self) -> None:
-        Proxy = make_proxy_class(API)  # type: ignore
-        proxy = Proxy("http://httpbin.org")  # type: ignore
+        Proxy = make_proxy_class(API)  # type: ignore[type-abstract]
+        proxy = Proxy("http://httpbin.org")
 
         response = await proxy.get_method("abc")
         self.assertResponse(response, params={"id": "abc"})

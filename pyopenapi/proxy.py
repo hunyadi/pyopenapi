@@ -1,5 +1,5 @@
 """
-Generate an OpenAPI specification from a Python class definition
+Generate an OpenAPI specification from a Python class definition.
 
 Copyright 2021-2026, Levente Hunyadi
 
@@ -8,7 +8,8 @@ Copyright 2021-2026, Levente Hunyadi
 
 import json
 import typing
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 import aiohttp
 from strong_typing.inspection import get_signature
@@ -128,7 +129,7 @@ def _get_operation_proxy(op: EndpointOperation) -> Callable[..., Any]:
 T = TypeVar("T")
 
 
-def make_proxy_class(api: type[T]) -> type[T]:
+def make_proxy_class(api: type[T]) -> Callable[[str], T]:
     """
     Creates a proxy class for calling an HTTP REST API.
 
@@ -138,4 +139,4 @@ def make_proxy_class(api: type[T]) -> type[T]:
     ops = get_endpoint_operations(api)
     properties = {op.func_name: _get_operation_proxy(op) for op in ops}
     proxy = type(f"{api.__name__}Proxy", (api, EndpointProxy), properties)  # pyright: ignore[reportGeneralTypeIssues]
-    return typing.cast(type[T], proxy)
+    return typing.cast(Callable[[str], T], proxy)

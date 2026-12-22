@@ -14,12 +14,18 @@
         "editor.formatOnSave": true,
         "editor.defaultFormatter": "charliermarsh.ruff"
     },
+    "mypy-type-checker.importStrategy": "fromEnvironment",
+    "python.analysis.typeCheckingMode": "strict",
+    "python.terminal.useEnvFile": true,
+    "python.testing.unittestEnabled": true,
+    "python-envs.defaultEnvManager": "ms-python.python:system",
     "cSpell.words": [
         "ABNF",
         "aiohttp",
         "dataclasses",
         "errorlevel",
         "Levente",
+        "mypy",
         "Pygments",
         "pyopenapi",
         "PyPI",

@@ -60,17 +60,13 @@ Let's take a look at the definition of a simple endpoint called `JobManagement`:
 
 ```python
 class JobManagement:
-    def create_job(self, items: list[URL]) -> uuid.UUID:
-        ...
+    def create_job(self, items: list[URL]) -> uuid.UUID: ...
 
-    def get_job(self, job_id: uuid.UUID, /, format: Format) -> Job:
-        ...
+    def get_job(self, job_id: uuid.UUID, /, format: Format) -> Job: ...
 
-    def remove_job(self, job_id: uuid.UUID, /) -> None:
-        ...
+    def remove_job(self, job_id: uuid.UUID, /) -> None: ...
 
-    def update_job(self, job_id: uuid.UUID, /, job: Job) -> None:
-        ...
+    def update_job(self, job_id: uuid.UUID, /, job: Job) -> None: ...
 ```
 
 The name of each method begins with a prefix such as `create`, `get`, `remove` or `update`, each of which maps to an HTTP verb, e.g. `POST`, `GET`, `DELETE` or `PATCH`. The rest of the function name serves as an identifier, e.g. `job`. The `self` argument to the function is ignored. Other arguments indicate what path and query [parameter objects](https://spec.openapis.org/oas/latest.html#parameter-object), and what [HTTP request body](https://spec.openapis.org/oas/latest.html#request-body-object) the operation accepts.
@@ -91,8 +87,7 @@ By default, the library constructs the operation path from the Python function n
 @webmethod(
     route="/person/name/{family}/{given}",
 )
-def get_person_by_name(self, family: str, given: str, /) -> Person:
-    ...
+def get_person_by_name(self, family: str, given: str, /) -> Person: ...
 ```
 
 The custom path must have placeholders for all positional-only parameters in the function signature, and vice versa.
@@ -132,8 +127,7 @@ OpenAPI supports specifying [examples](https://spec.openapis.org/oas/latest.html
             Teacher("Vacska", "Mati", "Négyszögletű Kerek Erdő"),
         ],
     )
-    def get_member_by_name(self, family: str, given: str, /) -> Student | Teacher:
-        ...
+    def get_member_by_name(self, family: str, given: str, /) -> Student | Teacher: ...
 ```
 
 A response example may be an exception or error class (a type that derives from `Exception`). These are usually shown under an HTTP status code of 4xx or 5xx.

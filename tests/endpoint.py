@@ -1,15 +1,16 @@
 import datetime
 import enum
 import uuid
+from collections.abc import Callable, Generator
 from dataclasses import dataclass
-from typing import Callable, Generator, Protocol
+from typing import Protocol
 
 from strong_typing.schema import json_schema_type
 
 from pyopenapi.decorators import webmethod
 
 
-@json_schema_type(schema={"type": "string", "format": "uri", "pattern": "^https?://"})  # type: ignore
+@json_schema_type(schema={"type": "string", "format": "uri", "pattern": "^https?://"})  # pyright: ignore[reportCallIssue, reportUntypedClassDecorator]  # type: ignore[call-overload]
 @dataclass
 class URL:
     """A Uniform Resource Locator (URL).
@@ -30,11 +31,11 @@ class OperationError(Exception):
     Encapsulates an error from an endpoint operation.
 
     :param type: A machine-processable identifier for the error. Typically corresponds to the fully-qualified exception
-    class (i.e. Python exception type).
+        class (i.e. Python exception type).
     :param uuid: Unique identifier of the error. This identifier helps locate the exact source of the error (e.g. find
-    the log entry in the server log stream). Make sure to include this identifier when contacting support.
+        the log entry in the server log stream). Make sure to include this identifier when contacting support.
     :param message: A human-readable description for the error for informational purposes. The exact format of the
-    message is unspecified, and implementations should not rely on the presence of any specific information.
+        message is unspecified, and implementations should not rely on the presence of any specific information.
     """
 
     type: str

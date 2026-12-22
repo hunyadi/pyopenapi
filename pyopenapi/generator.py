@@ -1,5 +1,5 @@
 """
-Generate an OpenAPI specification from a Python class definition
+Generate an OpenAPI specification from a Python class definition.
 
 Copyright 2021-2026, Levente Hunyadi
 
@@ -11,13 +11,14 @@ import hashlib
 import ipaddress
 import operator
 import typing
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import reduce
 from http import HTTPStatus
-from typing import Any, Callable
+from typing import Any
 
 from strong_typing.core import JsonType, Schema
-from strong_typing.docstring import Docstring, parse_type
+from strong_typing.docstring import Docstring, SupportsDoc, parse_type
 from strong_typing.inspection import is_type_optional, is_type_union, unwrap_optional_type, unwrap_union_types
 from strong_typing.name import python_type_to_name
 from strong_typing.schema import JsonSchemaGenerator, SchemaOptions, get_schema_identifier, register_schema
@@ -63,7 +64,7 @@ register_schema(
         "description": "IPv6 address, as defined in RFC 2373, section 2.2.",
     },
     examples=[
-        "FEDC:BA98:7654:3210:FEDC:BA98:7654:3210",
+        "FEDC:BA98:7654:3210:FEDC:BA98:7654:3210",  # spellchecker: disable-line
         "1080:0:0:0:8:800:200C:417A",
         "1080::8:800:200C:417A",
         "FF01::101",
@@ -95,6 +96,7 @@ class SchemaBuilder:
     def classdef_to_schema(self, typ: type[Any]) -> Schema:
         """
         Converts a type to a JSON schema.
+
         For nested types found in the type hierarchy, adds the type to the schema registry in the OpenAPI specification section `components`.
         """
 
@@ -114,6 +116,7 @@ class SchemaBuilder:
     def classdef_to_ref(self, typ: type[Any]) -> Schema | SchemaRef:
         """
         Converts a type to a JSON schema, and if possible, returns a schema reference.
+
         For composite types (such as classes), adds the type to the schema registry in the OpenAPI specification section `components`.
         """
 
@@ -302,7 +305,7 @@ class ResponseBuilder:
             response_types = tuple(status_response.types)
             composite_response_type: type[Any] | None
             if len(response_types) > 0:
-                composite_response_type = reduce(operator.or_, response_types)
+                composite_response_type = reduce(operator.or_, response_types)  # pyright: ignore[reportUnknownArgumentType,reportUnknownMemberType]
             else:
                 composite_response_type = None
 
@@ -411,7 +414,7 @@ class Generator:
 
     def _build_operation(self, op: EndpointOperation) -> Operation:
         doc_string = parse_type(op.func_ref)
-        doc_params = dict((param.name, param.description) for param in doc_string.params.values())
+        doc_params = {param.name: param.description for param in doc_string.params.values()}
 
         # parameters passed in URL component path
         path_parameters = [
@@ -429,7 +432,7 @@ class Generator:
         query_parameters: list[Parameter] = []
         for param_name, param_type in op.query_params:
             if is_type_optional(param_type):
-                inner_type: type[Any] = unwrap_optional_type(param_type)
+                inner_type: type[Any] = typing.cast(type[Any], unwrap_optional_type(param_type))
                 required = False
             else:
                 inner_type = param_type
@@ -463,7 +466,7 @@ class Generator:
         if doc_string.returns is None and is_type_union(op.response_type):
             # split union of return types into a list of response types
             success_type_docstring: dict[type[Any], Docstring] = {
-                typing.cast(type[Any], item): parse_type(item) for item in unwrap_union_types(op.response_type)
+                typing.cast(type[Any], item): parse_type(typing.cast(SupportsDoc, item)) for item in unwrap_union_types(op.response_type)
             }
             success_type_descriptions = {
                 item: doc_string.short_description for item, doc_string in success_type_docstring.items() if doc_string.short_description

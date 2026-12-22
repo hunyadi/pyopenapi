@@ -1,5 +1,5 @@
 """
-Generate an OpenAPI specification from a Python class definition
+Generate an OpenAPI specification from a Python class definition.
 
 Copyright 2021-2026, Levente Hunyadi
 
@@ -11,11 +11,13 @@ import enum
 import inspect
 import typing
 import uuid
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from types import NoneType
-from typing import Any, Callable, Iterable, Iterator
+from typing import Any
 
 from strong_typing.inspection import get_signature, is_type_enum, is_type_optional, unwrap_optional_type
+from typing_extensions import TypeForm
 
 from .metadata import WebMethod
 
@@ -234,7 +236,7 @@ def get_endpoint_operations(endpoint: type[Any], use_examples: bool = True) -> l
                 raise ValidationError(f"parameter '{param_name}' in function '{func_name}' has no type annotation")
 
             if is_type_optional(param_type):
-                inner_type: type[Any] = unwrap_optional_type(param_type)
+                inner_type: TypeForm[Any] = unwrap_optional_type(param_type)
             else:
                 inner_type = param_type
 
@@ -277,7 +279,7 @@ def get_endpoint_operations(endpoint: type[Any], use_examples: bool = True) -> l
         # where YieldType is the event type, SendType is None, and ReturnType is the immediate response type to the request
         if typing.get_origin(return_type) is collections.abc.Generator:
             event_type, send_type, response_type = typing.get_args(return_type)
-            if send_type is not NoneType:
+            if send_type is not None and send_type is not NoneType:
                 raise ValidationError(
                     f"function '{func_name}' has a return type Generator[Y,S,R] and therefore looks like an event but has an explicit send type"
                 )
