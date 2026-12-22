@@ -340,12 +340,13 @@ def get_endpoint_events(endpoint: type[Any]) -> dict[str, type[Any]]:
         args = typing.get_args(decl)
         if len(args) != 2:
             continue
-        params_type, return_type = args
-        if typing.get_origin(params_type) is not list:
+        params, return_type = args
+        if not isinstance(params, list):
             continue
+        params_type: list[Any] = params  # pyright: ignore[reportUnknownVariableType]
 
         # check if signature is Callable[[...], None]
-        if not issubclass(return_type, NoneType):
+        if return_type is not None and return_type is not NoneType:
             continue
 
         # check if signature is Callable[[EventType], None]

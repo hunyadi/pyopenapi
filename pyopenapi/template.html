@@ -13,24 +13,24 @@
         }
 
     </style>
-    <script defer="defer" src="https://cdn.redoc.ly/redoc/latest/bundles/redoc.standalone.js"></script>
-    <script defer="defer">
-        document.addEventListener("DOMContentLoaded", function () {
-            spec = { /* OPENAPI_SPECIFICATION */ };
-            options = {
-                downloadFileName: "openapi.json",
-                expandResponses: "200",
-                expandSingleSchemaField: true,
-                jsonSampleExpandLevel: "all",
-                schemaExpansionLevel: "all",
-            };
-            element = document.getElementById("openapi-container");
-            Redoc.init(spec, options, element);
+    <script type="module">
+        import { init } from "https://cdn.redoc.ly/redoc/v3.x/bundles/redoc.standalone.js";
 
-            if (spec.info && spec.info.title) {
-                document.title = spec.info.title;
-            }
-        });
+        const spec = { /* OPENAPI_SPECIFICATION */ };
+        const specUrl = URL.createObjectURL(new Blob([JSON.stringify(spec)], { type: "application/json" }));
+        const options = {
+            disableTelemetry: true,
+            downloadUrls: [{ title: "OpenAPI specification", url: specUrl }],
+            navigation: { actions: { items: ["copy"] } },
+            jsonSamplesExpandLevel: "all",
+            schemasExpansionLevel: "all",
+        };
+        const element = document.getElementById("openapi-container");
+        init(spec, options, element);
+
+        if (spec.info && spec.info.title) {
+            document.title = spec.info.title;
+        }
     </script>
 </head>
 

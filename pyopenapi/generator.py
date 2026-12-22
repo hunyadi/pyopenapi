@@ -108,10 +108,9 @@ class SchemaBuilder:
 
         return type_schema
 
-    def classdef_to_named_schema(self, name: str, typ: type[Any]) -> Schema:
+    def classdef_to_named_schema(self, name: str, typ: type[Any]) -> None:
         schema = self.classdef_to_schema(typ)
         self._add_ref(name, schema)
-        return schema
 
     def classdef_to_ref(self, typ: type[Any]) -> Schema | SchemaRef:
         """
@@ -381,37 +380,6 @@ class Generator:
         self.schema_builder = SchemaBuilder(schema_generator)
         self.responses = {}
 
-    def _build_type_tag(self, ref: str, schema: Schema) -> Tag:
-        definition = f'<SchemaDefinition schemaRef="#/components/schemas/{ref}" />'
-        title = typing.cast(str | None, schema.get("title"))
-        description = typing.cast(str | None, schema.get("description"))
-        return Tag(
-            name=ref,
-            description="\n\n".join(s for s in (title, description, definition) if s is not None),
-        )
-
-    def _build_extra_tag_groups(self, extra_types: dict[str, list[type[Any]]]) -> dict[str, list[Tag]]:
-        """
-        Creates a dictionary of tag group captions as keys, and tag lists as values.
-
-        :param extra_types: A dictionary of type categories and list of types in that category.
-        """
-
-        extra_tags: dict[str, list[Tag]] = {}
-
-        for category_name, category_items in extra_types.items():
-            tag_list: list[Tag] = []
-
-            for extra_type in category_items:
-                name = python_type_to_name(extra_type)
-                schema = self.schema_builder.classdef_to_named_schema(name, extra_type)
-                tag_list.append(self._build_type_tag(name, schema))
-
-            if tag_list:
-                extra_tags[category_name] = tag_list
-
-        return extra_tags
-
     def _build_operation(self, op: EndpointOperation) -> Operation:
         doc_string = parse_type(op.func_ref)
         doc_params = {param.name: param.description for param in doc_string.params.values()}
@@ -542,6 +510,28 @@ class Generator:
             security=[] if op.public else None,
         )
 
+    def _build_extra_type_groups(self, extra_types: dict[str, list[type[Any]]]) -> dict[str, list[str]]:
+        """
+        Creates a dictionary of group captions as keys, and schema names as values.
+
+        :param extra_types: A dictionary of type categories and list of types in that category.
+        """
+
+        extra_groups: dict[str, list[str]] = {}
+
+        for category_name, category_items in extra_types.items():
+            refs: list[str] = []
+
+            for extra_type in category_items:
+                name = python_type_to_name(extra_type)
+                self.schema_builder.classdef_to_named_schema(name, extra_type)
+                refs.append(name)
+
+            if refs:
+                extra_groups[category_name] = refs
+
+        return extra_groups
+
     def generate(self) -> Document:
         paths: dict[str, PathItem] = {}
         endpoint_classes: set[type[Any]] = set()
@@ -581,32 +571,34 @@ class Generator:
             )
 
         # types that are produced/consumed by operations
-        type_tags = [self._build_type_tag(ref, schema) for ref, schema in self.schema_builder.schemas.items()]
+        schema_refs = list(self.schema_builder.schemas.keys())
 
         # types that are emitted by events
-        event_tags: list[Tag] = []
+        event_refs: list[str] = []
         events = get_endpoint_events(self.endpoint)
-        for ref, event_type in events.items():
-            event_schema = self.schema_builder.classdef_to_named_schema(ref, event_type)
-            event_tags.append(self._build_type_tag(ref, event_schema))
+        for name, event_type in events.items():
+            self.schema_builder.classdef_to_named_schema(name, event_type)
+            event_refs.append(name)
 
         # types that are explicitly declared
-        extra_tag_groups: dict[str, list[Tag]] = {}
+        extra_type_groups: dict[str, list[str]] = {}
         if self.options.extra_types is not None:
             match self.options.extra_types:
                 case list():
-                    extra_tag_groups = self._build_extra_tag_groups({"AdditionalTypes": self.options.extra_types})
+                    extra_type_groups = self._build_extra_type_groups({"AdditionalTypes": self.options.extra_types})
                 case dict():
-                    extra_tag_groups = self._build_extra_tag_groups(self.options.extra_types)
+                    extra_type_groups = self._build_extra_type_groups(self.options.extra_types)
 
-        # list all operations and types
-        tags: list[Tag] = []
-        tags.extend(operation_tags)
-        tags.extend(type_tags)
-        tags.extend(event_tags)
-        for extra_tag_group in extra_tag_groups.values():
-            tags.extend(extra_tag_group)
+        # sub-group for schemas, events and additional types
+        type_groups: dict[str, list[str]] = {}
+        if schema_refs:
+            type_groups["Schemas"] = schema_refs
+        if event_refs:
+            type_groups["Events"] = event_refs
+        type_groups.update(extra_type_groups)
 
+        # top-level tag groups
+        tags = list(operation_tags)
         tag_groups: list[TagGroup] = []
         if operation_tags:
             tag_groups.append(
@@ -615,25 +607,20 @@ class Generator:
                     tags=sorted(tag.name for tag in operation_tags),
                 )
             )
-        if type_tags:
+        if type_groups:
+            group_names: list[str] = []
+            for group_name, member_names in type_groups.items():
+                group_names.append(group_name)
+                for name in member_names:
+                    schema = self.schema_builder.schemas[name]
+                    schema_tags = typing.cast(list[str], schema.setdefault("x-tags", []))
+                    if group_name not in schema_tags:
+                        schema_tags.append(group_name)
+                tags.append(Tag(name=group_name, displayName=self.options.map(group_name)))
             tag_groups.append(
                 TagGroup(
                     name=self.options.map("Types"),
-                    tags=sorted(tag.name for tag in type_tags),
-                )
-            )
-        if event_tags:
-            tag_groups.append(
-                TagGroup(
-                    name=self.options.map("Events"),
-                    tags=sorted(tag.name for tag in event_tags),
-                )
-            )
-        for caption, extra_tag_group in extra_tag_groups.items():
-            tag_groups.append(
-                TagGroup(
-                    name=self.options.map(caption),
-                    tags=sorted(tag.name for tag in extra_tag_group),
+                    tags=group_names,
                 )
             )
 
@@ -649,7 +636,7 @@ class Generator:
             servers=[self.options.server],
             paths=paths,
             components=Components(
-                schemas=self.schema_builder.schemas,
+                schemas=dict(sorted(self.schema_builder.schemas.items())),
                 responses=self.responses,
                 securitySchemes=securitySchemes,
             ),

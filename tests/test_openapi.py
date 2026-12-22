@@ -142,6 +142,18 @@ class TestOpenAPI(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             self.specification.write_html(f, pretty_print=False)
 
+        with open(path, "r", encoding="utf-8") as f:
+            html = f.read()
+        self.assertIn('<script type="module">', html)
+        self.assertIn('import { init } from "https://cdn.redoc.ly/redoc/v3.x/bundles/redoc.standalone.js";', html)
+        self.assertIn("init(spec, options, element);", html)
+        self.assertIn("disableTelemetry: true", html)
+        self.assertIn("downloadUrls:", html)
+        self.assertIn('jsonSamplesExpandLevel: "all"', html)
+        self.assertIn('schemasExpansionLevel: "all"', html)
+        self.assertIn('"title":"Example specification"', html)
+        self.assertNotIn("OPENAPI_SPECIFICATION", html)
+
     def test_python(self) -> None:
         source = os.path.join(os.path.dirname(__file__), "endpoint.py")
         with open(source, "r", encoding="utf-8") as f:

@@ -35,7 +35,7 @@ class Options:
     :param error_responses: Associates error response types with HTTP status codes.
     :param error_wrapper: True if errors are encapsulated in an error object wrapper.
     :param property_description_fun: Custom transformation function to apply to class property documentation strings.
-    :param captions: User-defined captions for sections such as "Operations" or "Types", and (if applicable) groups of extra types.
+    :param captions: User-defined captions for sections such as "Operations", "Types", "Schemas", and (if applicable) groups of extra types.
     """
 
     server: Server
@@ -53,6 +53,7 @@ class Options:
     default_captions: ClassVar[dict[str, str]] = {
         "Operations": "Operations",
         "Types": "Types",
+        "Schemas": "Schemas",
         "Events": "Events",
         "AdditionalTypes": "Additional types",
     }
