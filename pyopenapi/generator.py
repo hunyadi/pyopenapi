@@ -616,7 +616,12 @@ class Generator:
                     schema_tags = typing.cast(list[str], schema.setdefault("x-tags", []))
                     if group_name not in schema_tags:
                         schema_tags.append(group_name)
-                tags.append(Tag(name=group_name, displayName=self.options.map(group_name)))
+                displayName = self.options.map(group_name)
+                if group_name != displayName:
+                    tag = Tag(name=group_name, displayName=displayName)
+                else:
+                    tag = Tag(name=group_name)
+                tags.append(tag)
             tag_groups.append(
                 TagGroup(
                     name=self.options.map("Types"),
@@ -624,10 +629,25 @@ class Generator:
                 )
             )
 
+        # assign a default security scheme
         if self.options.default_security_scheme:
             securitySchemes = {"Default": self.options.default_security_scheme}
         else:
             securitySchemes = None
+
+        # ensure that schemas always have a short identifiable name that appears in the navigation sidebar
+        schema_list: list[tuple[str, Schema]] = []
+        for name, schema in self.schema_builder.schemas.items():
+            title: str | None = typing.cast(str | None, schema.get("title"))
+            description: str | None = typing.cast(str | None, schema.get("description"))
+            if title is not None:
+                if description is None:
+                    schema["description"] = title
+                else:
+                    schema["description"] = f"{title}\n\n{description}"
+            schema["title"] = name
+            schema_list.append((name, schema))
+        schema_list.sort()
 
         return Document(
             openapi=".".join(str(item) for item in self.options.version),
@@ -636,7 +656,7 @@ class Generator:
             servers=[self.options.server],
             paths=paths,
             components=Components(
-                schemas=dict(sorted(self.schema_builder.schemas.items())),
+                schemas=dict(schema_list),
                 responses=self.responses,
                 securitySchemes=securitySchemes,
             ),
